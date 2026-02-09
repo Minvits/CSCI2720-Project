@@ -23,6 +23,7 @@ function LocationDetail() {
   const [error, setError] = useState('');
   const [isFavorited, setIsFavorited] = useState(false);
   const [favoriteLoading, setFavoriteLoading] = useState(false);
+  const [expandedDescriptions, setExpandedDescriptions] = useState({});
 
   useEffect(() => {
     fetchLocationDetails();
@@ -70,6 +71,13 @@ function LocationDetail() {
     }
   };
 
+  const toggleDescription = (eventId) => {
+    setExpandedDescriptions(prev => ({
+      ...prev,
+      [eventId]: !prev[eventId]
+    }));
+  };
+
   if (loading) return <div className="loading">Loading location details...</div>;
 
   if (!location) return <div className="error-message">Location not found</div>;
@@ -82,7 +90,7 @@ function LocationDetail() {
 
       <div className="location-detail">
         <div className="location-info">
-          <h1>{location.name}</h1>
+          <h2>{location.name}</h2>
           <p className="venue-id">📍 Venue ID: {location.venueId}</p>
           <p className="event-count">🎭 {location.eventCount} events</p>
 
@@ -119,13 +127,12 @@ function LocationDetail() {
             keyboard={false}
             zoomControl={false}
             style={{
-              height: '300px',
+              height: '200px',
               width: '100%',
               borderRadius: '8px',
               overflow: 'hidden'
             }}
           >
-
             <TileLayer
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -137,24 +144,59 @@ function LocationDetail() {
         </div>
       </div>
 
-      <div className="events-list">
+      <div className="table-container">
         <h2>🎭 Events at {location.name}</h2>
         {events.length > 0 ? (
-          <div className="events-grid">
-            {events.map(event => (
-              <div key={event._id} className="event-item">
-                <h3>{event.title}</h3>
-                <p><strong>Date:</strong> {event.date}</p>
-                <p><strong>Presenter:</strong> {event.presenter}</p>
-                {event.description && (
-                  <p className="event-description"><strong>Description: </strong>{event.description.substring(0, 2000)}</p>
-                )} 
-                <br />
-              </div>
-            ))}
+          <div className="table-responsive">
+            <table className="events-table">
+              <thead>
+                <tr>
+                  <th>Title</th>
+                  <th>Date</th>
+                  <th>Presenter</th>
+                  <th>Description</th>
+                  <th>Price</th>
+                  <th>Age Limit</th>
+                </tr>
+              </thead>
+              <tbody>
+                {events.map(event => {
+                  const isExpanded = expandedDescriptions[event._id];
+                  const shouldTruncate = event.description && event.description.length > 100;
+                  const displayText = shouldTruncate && !isExpanded 
+                    ? `${event.description.substring(0, 100)}...`
+                    : event.description;
+                  
+                  return (
+                    <tr key={event._id} className="event-row">
+                      <td className="event-title">{event.title}</td>
+                      <td className="event-date">{event.date}</td>
+                      <td className="event-presenter">{event.presenter || '-'}</td>
+                      <td className="event-description">
+                        {event.description ? (
+                          <div className="description-container">
+                            {displayText}
+                            {shouldTruncate && (
+                              <button 
+                                style = {{height: '25px', backgroundColor: '#eaf0f8ff', border: 'none', marginLeft: '4px'}}
+                                onClick={() => toggleDescription(event._id)}
+                              >
+                                {isExpanded ? 'Show Less' : 'Show More'}
+                              </button>
+                            )}
+                          </div>
+                        ) : '-'}
+                      </td>
+                      <td className="event-price">{event.price || 'Free'}</td>
+                      <td className="event-age-limit">{event.ageLimit || 'All ages'}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         ) : (
-          <p>No events available for this venue</p>
+          <p className="no-events">No events available for this venue</p>
         )}
       </div>
 
